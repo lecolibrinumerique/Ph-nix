@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Magicomètre — Phénix du bruit</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root{
+      --bg:#0b1020;
+      --panel:#181c30;
+      --accent:#f5e3a3;
+      --muted:#c7c7d9;
+      --danger:#ff5555;
+      --text:#fdfdfd;
+      --flame-intensity: 0;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      padding:1.5rem;
+      font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      background: radial-gradient(circle at top, #141a33 0, #050816 55%, #02030a 100%);
+      color:var(--text);
+      display:flex;
+      justify-content:center;
+    }
+    .app{
+      max-width: 900px;
+      width:100%;
+      display:flex;
+      flex-direction:column;
+      gap:1rem;
+      align-items:stretch;
+    }
+    h1{
+      margin:0;
+      font-size:1.6rem;
+      letter-spacing:0.05em;
+      text-transform:uppercase;
+      text-align:center;
+    }
+    h1 span{
+      font-size:1.05rem;
+      font-weight:400;
+      color:var(--muted);
+      display:block;
+      margin-top:0.35rem;
+      text-transform:none;
+      letter-spacing:0;
+    }
+    h2{
+      margin:0 0 0.75rem 0;
+      font-weight:600;
+    }
+
+    .card{
+      background: linear-gradient(145deg, #101629 0%, #0b1020 40%, #040711 100%);
+      border-radius:1.25rem;
+      padding:1.1rem 1.1rem 1.25rem;
+      border:1px solid rgba(255,255,255,0.04);
+      box-shadow:
+        0 18px 35px rgba(0,0,0,0.6),
+        0 0 0 1px rgba(255,255,255,0.02);
+      position:relative;
+      overflow:hidden;
+    }
+    .card::before{
+      content:"";
+      position:absolute;
+      inset:-40%;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(120, 180, 255, 0.12), transparent 55%),
+        radial-gradient(circle at 90% 100%, rgba(245, 227, 163, 0.12), transparent 45%);
+      opacity:0.7;
+      pointer-events:none;
+    }
+    .card-inner{position:relative; z-index:1;}
+
+    /* ---- PHÉNIX ---- */
+    .patronus-panel{
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:0.9rem;
+    }
+    .patronus-orb{
+      position:relative;
+      width:320px;
+      max-width:85vw;
+      aspect-ratio:1/1;
+      border-radius:50%;
+      background:
+        radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.25), transparent 55%),
+        radial-gradient(circle at 80% 80%, rgba(255, 200, 120, 0.35), transparent 60%),
+        radial-gradient(circle at 50% 100%, rgba(40, 90, 160, 0.6), #050816 80%);
+      box-shadow:
+        0 0 25px rgba(255,255,255,0.25),
+        0 0 80px rgba(255,200,120,0.25),
+        0 0 140px rgba(0,0,0,0.95);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:hidden;
+    }
+    .patronus-orb::before{
+      content:"";
+      position:absolute;
+      inset:-15%;
+      border-radius:50%;
+      background:
+        radial-gradient(circle at 50% 10%, rgba(255, 255, 255, 0.35), transparent 55%),
+        radial-gradient(circle at 20% 90%, rgba(255, 180, 80, 0.6), transparent 60%),
+        radial-gradient(circle at 80% 80%, rgba(255, 80, 40, 0.8), transparent 70%);
+      mix-blend-mode:screen;
+      opacity: calc(0.15 + 0.85 * var(--flame-intensity));
+      filter: blur(4px);
+      animation: flame-flicker 0.9s infinite ease-in-out alternate;
+      pointer-events:none;
+      z-index:0;
+    }
+    @keyframes flame-flicker{
+      0%{transform:scale(1) translateY(0); filter:blur(4px);}
+      100%{transform:scale(1.05) translateY(-1px); filter:blur(5px);}
+    }
+    .patronus-orb::after{
+      content:"";
+      position:absolute;
+      inset:4%;
+      border-radius:50%;
+      border:1px solid rgba(255,255,255,0.35);
+      box-shadow: inset 0 0 18px rgba(0,0,0,0.45);
+      pointer-events:none;
+      z-index:2;
+    }
+    #phoenixImg{
+      position:relative;
+      width:100%;
+      height:100%;
+      object-fit:cover;
+      object-position:center 40%;
+      z-index:1;
+      filter: drop-shadow(0 0 10px rgba(0,0,0,0.7));
+      opacity:1;
+      transform:scale(1);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    #phoenixImg.phoenix-fade-out{opacity:0.4; transform:scale(0.99);}
+    #phoenixImg.phoenix-fade-in{opacity:1; transform:scale(1.03);}
+
+    .noise-info{
+      width:100%;
+      max-width:520px;
+      display:flex;
+      flex-direction:column;
+      align-items:stretch;
+      gap:0.6rem;
+    }
+    .noise-bar-wrapper{
+      position:relative;
+      border-radius:999px;
+      padding:0.2rem;
+      background:rgba(255,255,255,0.12);
+      overflow:hidden;
+    }
+    .noise-bar-scale{
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      height:0.9rem;
+      border-radius:999px;
+      overflow:hidden;
+    }
+    .noise-segment{height:100%}
+    .segment-1{background:#2e9cff;}
+    .segment-2{background:#ffc857;}
+    .segment-3{background:#ff8c42;}
+    .segment-4{background:#ff4b5c;}
+
+    .noise-indicator{
+      position:absolute;
+      top:0; bottom:0;
+      width:2px;
+      background:#fff;
+      box-shadow:0 0 8px rgba(255,255,255,0.9);
+      border-radius:999px;
+      transform:translateX(-50%);
+      left:0%;
+    }
+    .noise-zones{
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      font-size:0.72rem;
+      color:var(--muted);
+      margin-top:0.25rem;
+      gap:0.15rem;
+      text-align:center;
+    }
+    .noise-zones span{line-height:1.1;}
+    .noise-status{
+      font-size:0.95rem;
+      font-weight:500;
+      text-align:center;
+    }
+    .noise-status span{
+      padding:0.15rem 0.6rem;
+      border-radius:999px;
+      background:rgba(0,0,0,0.35);
+      border:1px solid rgba(255,255,255,0.12);
+    }
+
+    .row{
+      display:flex;
+      flex-wrap:wrap;
+      gap:0.6rem;
+      align-items:center;
+      justify-content:center;
+      margin-top:0.1rem;
+    }
+
+    .btn{
+      border:none;
+      border-radius:999px;
+      padding:0.4rem 0.9rem;
+      font-size:0.85rem;
+      cursor:pointer;
+      background:
+        radial-gradient(circle at 0 0, rgba(255,255,255,0.16), transparent 55%),
+        linear-gradient(135deg, #f5e3a3, #d2a84b);
+      color:#271c07;
+      display:inline-flex;
+      align-items:center;
+      gap:0.4rem;
+      font-weight:600;
+      box-shadow:0 8px 18px rgba(0,0,0,0.55);
+      transition: transform 0.08s ease-out, box-shadow 0.08s ease-out, filter 0.08s ease-out;
+    }
+    .btn:active{
+      transform:translateY(1px) scale(0.99);
+      box-shadow:0 4px 10px rgba(0,0,0,0.6);
+      filter:brightness(0.97);
+    }
+    .btn-ghost{
+      background:rgba(0,0,0,0.3);
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,0.15);
+      color:var(--muted);
+      box-shadow:none;
+      font-weight:500;
+      padding:0.4rem 0.9rem;
+      cursor:pointer;
+    }
+
+    .error{
+      font-size:0.85rem;
+      color:var(--danger);
+      margin-top:0.3rem;
+      text-align:center;
+    }
+
+    /* ---- Sensibilité ---- */
+    .sensitivity-block{margin-top:0.2rem; font-size:0.8rem;}
+    .sensitivity-label{
+      font-size:0.78rem;
+      text-transform:uppercase;
+      letter-spacing:0.12em;
+      color:var(--muted);
+      text-align:center;
+    }
+    .sensitivity-slider{margin-top:0.35rem;}
+    .sensitivity-track{
+      position:relative;
+      height:10px;
+      border-radius:999px;
+      background: linear-gradient(
+        90deg,
+        #2e9cff 0%,
+        #2e9cff 33.3%,
+        #ffc857 33.3%,
+        #ffc857 66.6%,
+        #ff4b5c 66.6%,
+        #ff4b5c 100%
+      );
+      box-shadow:0 0 0 1px rgba(255,255,255,0.08);
+      cursor:pointer;
+    }
+    .sens-handle{
+      position:absolute;
+      top:50%;
+      transform:translate(-50%,-50%);
+      font-size:1.2rem;
+      cursor:pointer;
+      user-select:none;
+      text-shadow:0 0 6px rgba(0,0,0,0.7);
+    }
+    .sensitivity-scale{
+      display:flex;
+      justify-content:space-between;
+      font-size:0.7rem;
+      color:var(--muted);
+      margin-top:0.25rem;
+    }
+    .sensitivity-legend{
+      margin-top:0.25rem;
+      display:flex;
+      justify-content:space-between;
+      font-size:0.75rem;
+      gap:0.6rem;
+    }
+    .sensitivity-legend span{
+      display:inline-flex;
+      align-items:center;
+      gap:0.2rem;
+      opacity:0.45;
+      white-space:nowrap;
+    }
+    .sensitivity-dot{
+      width:8px; height:8px;
+      border-radius:999px;
+      display:inline-block;
+    }
+    .sensitivity-dot.soft{background:#2e9cff;}
+    .sensitivity-dot.medium{background:#ffc857;}
+    .sensitivity-dot.hard{background:#ff4b5c;}
+
+    .sensitivity-slider.mode-soft .soft-label,
+    .sensitivity-slider.mode-medium .medium-label,
+    .sensitivity-slider.mode-hard .hard-label{
+      opacity:1;
+      font-weight:600;
+    }
+    .sensitivity-slider.mode-soft .sensitivity-track{box-shadow:0 0 12px rgba(46,156,255,0.7);}
+    .sensitivity-slider.mode-medium .sensitivity-track{box-shadow:0 0 12px rgba(255,200,87,0.7);}
+    .sensitivity-slider.mode-hard .sensitivity-track{box-shadow:0 0 12px rgba(255,75,92,0.8);}
+
+    /* ---- Mode élève (cache les contrôles prof) ---- */
+    body.student-view .teacher-only{display:none !important;}
+    .student-toggle-wrapper{ text-align:center; }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <h1>
+      Magicomètre — Phénix
+      <span>Baromètre visuel du bruit de la classe 🔥</span>
+    </h1>
+
+    <section class="card">
+      <div class="card-inner">
+        <h2>Phénix du bruit de la classe</h2>
+
+        <div class="patronus-panel">
+          <div class="patronus-orb" id="patronusOrb">
+            <img
+              id="phoenixImg"
+              src="https://cdn.shopify.com/s/files/1/0934/1416/2771/files/Phenix_-_tres_calme.png?v=1763833423"
+              alt="Phénix du bruit de la classe"
+            />
+          </div>
+
+          <div class="noise-info">
+            <div class="noise-bar-wrapper">
+              <div class="noise-bar-scale">
+                <div class="noise-segment segment-1"></div>
+                <div class="noise-segment segment-2"></div>
+                <div class="noise-segment segment-3"></div>
+                <div class="noise-segment segment-4"></div>
+              </div>
+              <div class="noise-indicator" id="noiseIndicator"></div>
+            </div>
+
+            <div class="noise-zones">
+              <span>Calme</span>
+              <span>Attention<br>aux bruits de fond</span>
+              <span>Trop de bruits</span>
+              <span>Ambiance de travail<br>détériorée</span>
+            </div>
+
+            <div class="noise-status" id="noiseStatus">
+              Niveau sonore : <span>—</span>
+            </div>
+
+            <div class="sensitivity-block teacher-only">
+              <div class="sensitivity-label">Sensibilité du Phénix</div>
+              <div class="sensitivity-slider mode-medium" id="sensitivitySlider">
+                <div class="sensitivity-track" id="sensitivityTrack">
+                  <div class="sens-handle" id="sensHandle">🔥</div>
+                </div>
+                <div class="sensitivity-scale">
+                  <span>1</span><span>3</span><span>5</span><span>7</span><span>10</span>
+                </div>
+                <div class="sensitivity-legend">
+                  <span class="soft-label"><span class="sensitivity-dot soft"></span>Flamme douce</span>
+                  <span class="medium-label"><span class="sensitivity-dot medium"></span>Flamme vive</span>
+                  <span class="hard-label"><span class="sensitivity-dot hard"></span>Flamme ardente</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="row teacher-only">
+              <button class="btn" id="startBtn">🪄 Démarrer le Phénix</button>
+              <button class="btn-ghost" id="stopBtn">⏹ Arrêter</button>
+            </div>
+
+            <div class="error" id="errorMsg" style="display:none;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="student-toggle-wrapper">
+      <button class="btn" id="studentViewToggle">🎓 Mode affichage élève</button>
+    </div>
+  </div>
+
+  <script>
+    // ------------------
+    // PHÉNIX / MAGICOMETRE LOGIC
+    // ------------------
+    const startBtn = document.getElementById("startBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const noiseIndicator = document.getElementById("noiseIndicator");
+    const noiseStatus = document.getElementById("noiseStatus").querySelector("span");
+    const phoenixImg = document.getElementById("phoenixImg");
+    const errorMsg = document.getElementById("errorMsg");
+    const patronusOrb = document.getElementById("patronusOrb");
+
+    const sensitivitySlider = document.getElementById("sensitivitySlider");
+    const sensitivityTrack = document.getElementById("sensitivityTrack");
+    const sensHandle = document.getElementById("sensHandle");
+
+    let audioContext = null;
+    let analyser = null;
+    let micStream = null;
+    let isRunning = false;
+    let noiseAnimFrame = null;
+
+    let smoothedLevel = 0;
+    const SMOOTHING_FACTOR = 0.2;
+
+    let sensitivityValue = 5;
+    const MIN_GAIN = 6;
+    const MAX_GAIN = 12;
+
+    function gainFromSensitivity(val) {
+      const ratio = (val - 1) / 9;
+      return MIN_GAIN + ratio * (MAX_GAIN - MIN_GAIN);
+    }
+
+    function getFlameMode(val) {
+      if (val <= 3) return "soft";
+      if (val <= 6) return "medium";
+      return "hard";
+    }
+
+    function updateSensitivityUI() {
+      const ratio = (sensitivityValue - 1) / 9;
+      const percent = ratio * 100;
+      sensHandle.style.left = percent + "%";
+
+      const mode = getFlameMode(sensitivityValue);
+      sensitivitySlider.classList.remove("mode-soft", "mode-medium", "mode-hard");
+      if (mode === "soft") sensitivitySlider.classList.add("mode-soft");
+      else if (mode === "medium") sensitivitySlider.classList.add("mode-medium");
+      else sensitivitySlider.classList.add("mode-hard");
+    }
+
+    let isDraggingSensitivity = false;
+
+    function setSensitivityFromClientX(clientX) {
+      const rect = sensitivityTrack.getBoundingClientRect();
+      let x = clientX - rect.left;
+      if (x < 0) x = 0;
+      if (x > rect.width) x = rect.width;
+      const ratio = rect.width === 0 ? 0 : x / rect.width;
+      let val = 1 + ratio * 9;
+      val = Math.round(val);
+      if (val < 1) val = 1;
+      if (val > 10) val = 10;
+      sensitivityValue = val;
+      updateSensitivityUI();
+    }
+
+    sensitivityTrack.addEventListener("pointerdown", (e) => {
+      isDraggingSensitivity = true;
+      sensitivityTrack.setPointerCapture(e.pointerId);
+      setSensitivityFromClientX(e.clientX);
+    });
+
+    sensitivityTrack.addEventListener("pointermove", (e) => {
+      if (!isDraggingSensitivity) return;
+      setSensitivityFromClientX(e.clientX);
+    });
+
+    sensitivityTrack.addEventListener("pointerup", (e) => {
+      isDraggingSensitivity = false;
+      sensitivityTrack.releasePointerCapture(e.pointerId);
+    });
+
+    sensitivityTrack.addEventListener("pointercancel", (e) => {
+      isDraggingSensitivity = false;
+      try { sensitivityTrack.releasePointerCapture(e.pointerId); } catch {}
+    });
+
+    updateSensitivityUI();
+
+    // 4 zones = 4 images
+    function levelToZone(level) {
+      if (level < 0.25) return 0;   // bleu
+      if (level < 0.5) return 1;    // jaune
+      if (level < 0.75) return 2;   // orange
+      return 3;                     // rouge
+    }
+
+    const PHOENIX_IMAGES = {
+      0: "https://cdn.shopify.com/s/files/1/0934/1416/2771/files/Phenix_-_tres_calme.png?v=1763833423",
+      1: "https://cdn.shopify.com/s/files/1/0934/1416/2771/files/Phenix_-_bruits_de_fonds_f1e91773-cf49-45c4-8a66-f0351f878f16.png?v=1763833423",
+      2: "https://cdn.shopify.com/s/files/1/0934/1416/2771/files/Phenix_-_bruits.png?v=1763833423",
+      3: "https://cdn.shopify.com/s/files/1/0934/1416/2771/files/Phenix_-_cendres.png?v=1763833422"
+    };
+
+    let lastZone = 0;
+    let phoenixTransitionTimeout = null;
+
+    function updatePhoenixImageForZone(zoneIndex) {
+      const src = PHOENIX_IMAGES[zoneIndex];
+      if (!src) return;
+      if (phoenixImg.getAttribute("src") === src) return;
+
+      if (phoenixTransitionTimeout) {
+        clearTimeout(phoenixTransitionTimeout);
+        phoenixTransitionTimeout = null;
+      }
+
+      phoenixImg.classList.remove("phoenix-fade-in", "phoenix-fade-out");
+      phoenixImg.classList.add("phoenix-fade-out");
+
+      phoenixTransitionTimeout = setTimeout(() => {
+        phoenixImg.setAttribute("src", src);
+        void phoenixImg.offsetWidth;
+
+        phoenixImg.classList.remove("phoenix-fade-out");
+        phoenixImg.classList.add("phoenix-fade-in");
+
+        phoenixTransitionTimeout = null;
+      }, 80);
+    }
+
+    async function startMagicometer() {
+      if (isRunning) return;
+      errorMsg.style.display = "none";
+      errorMsg.textContent = "";
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        micStream = stream;
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const source = audioContext.createMediaStreamSource(stream);
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = 1024;
+        source.connect(analyser);
+        isRunning = true;
+
+        smoothedLevel = 0;
+        lastZone = 0;
+        updatePhoenixImageForZone(0);
+
+        animateNoiseLevel();
+      } catch (err) {
+        console.error(err);
+        errorMsg.textContent = "Impossible d’accéder au micro. Vérifiez les autorisations du navigateur.";
+        errorMsg.style.display = "block";
+      }
+    }
+
+    function stopMagicometer() {
+      isRunning = false;
+      if (noiseAnimFrame) cancelAnimationFrame(noiseAnimFrame);
+      if (micStream) {
+        micStream.getTracks().forEach(t => t.stop());
+        micStream = null;
+      }
+      if (audioContext) {
+        audioContext.close();
+        audioContext = null;
+      }
+      noiseIndicator.style.left = "0%";
+      noiseStatus.textContent = "—";
+
+      smoothedLevel = 0;
+      lastZone = 0;
+      updatePhoenixImageForZone(0);
+      if (patronusOrb) patronusOrb.style.setProperty("--flame-intensity", "0");
+    }
+
+    function computeRawLevel() {
+      if (!analyser) return 0;
+      const bufferLength = analyser.fftSize;
+      const data = new Uint8Array(bufferLength);
+      analyser.getByteTimeDomainData(data);
+
+      let sumSquares = 0;
+      for (let i = 0; i < bufferLength; i++) {
+        const v = (data[i] - 128) / 128;
+        sumSquares += v * v;
+      }
+      const rms = Math.sqrt(sumSquares / bufferLength);
+
+      const gain = gainFromSensitivity(sensitivityValue);
+      let level = rms * gain;
+      if (level > 1) level = 1;
+      if (level < 0) level = 0;
+      return level;
+    }
+
+    function animateNoiseLevel() {
+      if (!isRunning) return;
+
+      const rawLevel = computeRawLevel();
+      smoothedLevel = SMOOTHING_FACTOR * rawLevel + (1 - SMOOTHING_FACTOR) * smoothedLevel;
+
+      const level = smoothedLevel;
+      noiseIndicator.style.left = (level * 100) + "%";
+
+      if (patronusOrb) patronusOrb.style.setProperty("--flame-intensity", level.toFixed(2));
+
+      let label = "—";
+      if (level < 0.25) label = "Calme";
+      else if (level < 0.5) label = "Attention aux bruits de fond";
+      else if (level < 0.75) label = "Trop de bruits";
+      else label = "Ambiance de travail détériorée";
+      noiseStatus.textContent = label;
+
+      const zone = levelToZone(level);
+      if (zone !== lastZone) {
+        lastZone = zone;
+        updatePhoenixImageForZone(zone);
+      }
+
+      noiseAnimFrame = requestAnimationFrame(animateNoiseLevel);
+    }
+
+    startBtn.addEventListener("click", startMagicometer);
+    stopBtn.addEventListener("click", stopMagicometer);
+
+    // ----------------
+    // MODE AFFICHAGE ÉLÈVE
+    // ----------------
+    const studentViewToggle = document.getElementById("studentViewToggle");
+    let studentViewActive = false;
+
+    function updateStudentViewButton() {
+      studentViewToggle.textContent = studentViewActive
+        ? "🎓 Quitter le mode affichage élève"
+        : "🎓 Mode affichage élève";
+    }
+
+    studentViewToggle.addEventListener("click", () => {
+      studentViewActive = !studentViewActive;
+      document.body.classList.toggle("student-view", studentViewActive);
+      updateStudentViewButton();
+    });
+
+    updateStudentViewButton();
+  </script>
+</body>
+</html>
